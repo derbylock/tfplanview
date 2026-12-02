@@ -8,6 +8,7 @@ it shows the plan as a **resource tree** on the left and a
 tfplanview            # run `terraform plan` in the current folder
 ```
 
+![Screenshot](./tfplanviewshot.png)
 
 ## How it works
 

@@ -1,0 +1,177 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.8",
+  "timestamp": "2026-12-02T12:00:00Z",
+  "output_changes": {
+    "admin_token": {
+      "actions": ["create"],
+      "before": null,
+      "after": "tok-example-value",
+      "before_sensitive": false,
+      "after_sensitive": true,
+      "after_unknown": false
+    },
+    "dashboard_url": {
+      "actions": ["update"],
+      "before": "https://old.example.com",
+      "after": "https://new.example.com",
+      "before_sensitive": false,
+      "after_sensitive": false,
+      "after_unknown": false
+    },
+    "legacy_endpoint": {
+      "actions": ["delete"],
+      "before": "legacy.example.com",
+      "after": null,
+      "before_sensitive": false,
+      "after_sensitive": false,
+      "after_unknown": false
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "module.web.aws_instance.app",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "ami": "ami-11111111111111111",
+          "associate_public_ip_address": false,
+          "id": "i-00000000000000001",
+          "instance_type": "t3.small",
+          "password": "old-password",
+          "root_block_device": [
+            { "encrypted": false, "volume_size": 20 }
+          ],
+          "tags": { "Env": "prod", "Name": "web-app" },
+          "user_data": "#!/bin/sh\nsystemctl start old-service\n"
+        },
+        "after": {
+          "ami": "ami-22222222222222222",
+          "associate_public_ip_address": false,
+          "id": "i-00000000000000001",
+          "instance_type": "t3.medium",
+          "password": "new-password",
+          "ipv6_address_count": null,
+          "root_block_device": [
+            { "encrypted": true, "volume_size": 20 }
+          ],
+          "tags": { "Env": "prod", "ManagedBy": "terraform", "Name": "web-app" },
+          "user_data": "#!/bin/sh\nsystemctl start new-service\nsystemctl enable new-service\n",
+          "arn": null
+        },
+        "before_sensitive": { "password": true, "root_block_device": [false], "tags": {}, "metadata_options": [] },
+        "after_sensitive": { "password": true, "root_block_device": [false], "tags": {}, "metadata_options": [] },
+        "after_unknown": { "arn": true, "availability_zone": true, "password": false, "tags_all": true }
+      }
+    },
+    {
+      "address": "module.web.aws_security_group.web",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "description": "Managed by tfplanview demo",
+          "name": "web-sg",
+          "ingress": [
+            { "from_port": 443, "to_port": 443, "protocol": "tcp", "cidr_blocks": ["203.0.113.0/24"] }
+          ],
+          "tags": { "Env": "prod" },
+          "vpc_id": "vpc-00000000000000001",
+          "arn": null,
+          "id": null,
+          "owner_id": null
+        },
+        "before_sensitive": false,
+        "after_sensitive": { "tags": {}, "ingress": [{ "description": true }] },
+        "after_unknown": {
+          "arn": true, "id": true, "owner_id": true, "tags_all": true,
+          "ingress": [{ "description": true }], "revoke_rules_on_delete": true
+        }
+      }
+    },
+    {
+      "address": "aws_iam_user.ci-bot",
+      "mode": "managed",
+      "type": "aws_iam_user",
+      "name": "ci-bot",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["create", "delete"],
+        "before": {
+          "arn": "arn:aws:iam::000000000000:user/ci-bot-old",
+          "force_destroy": false,
+          "id": "ci-bot-old",
+          "name": "ci-bot-old",
+          "path": "/"
+        },
+        "after": {
+          "arn": null,
+          "force_destroy": true,
+          "id": "ci-bot",
+          "name": "ci-bot",
+          "path": "/ci/"
+        },
+        "before_sensitive": false,
+        "after_sensitive": false,
+        "after_unknown": { "arn": true, "unique_id": true },
+        "replace_paths": [[ "name" ]]
+      }
+    },
+    {
+      "address": "aws_s3_bucket.legacy-reports",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "legacy-reports",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["delete"],
+        "before": {
+          "arn": "arn:aws:s3:::legacy-reports-0001",
+          "bucket": "legacy-reports-0001",
+          "force_destroy": false,
+          "id": "legacy-reports-0001",
+          "tags": { "Deprecation": "2026-11" }
+        },
+        "after": null,
+        "before_sensitive": { "tags": {} },
+        "after_sensitive": false,
+        "after_unknown": false
+      }
+    }
+  ],
+  "resource_drift": [
+    {
+      "address": "aws_key_pair.ops",
+      "mode": "managed",
+      "type": "aws_key_pair",
+      "name": "ops",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "arn": "arn:aws:ec2:ru-central1:000000000000:key-pair/ops",
+          "finger_print": "aa:bb:cc:11:22:33",
+          "id": "ops",
+          "key_name": "ops"
+        },
+        "after": {
+          "arn": "arn:aws:ec2:ru-central1:000000000000:key-pair/ops",
+          "finger_print": "ff:ee:dd:44:55:66",
+          "id": "ops",
+          "key_name": "ops"
+        },
+        "before_sensitive": false,
+        "after_sensitive": false,
+        "after_unknown": false
+      }
+    }
+  ]
+}

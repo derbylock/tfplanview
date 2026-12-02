@@ -160,3 +160,7 @@ cd example
   true targeted change set (only the target and its dependencies). As a last
   resort it analyzes a full untargeted plan for viewing. In every case
   `--apply` runs against the original targeted plan file.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -142,6 +142,16 @@ cd example
 
 ## Install
 
+Homebrew (recommended — builds from source, needs Xcode or the Command Line
+Tools):
+
+```
+brew tap derbylock/tfplanview
+brew install tfplanview
+```
+
+Or build it yourself:
+
 ```
 ./install.sh                          # release build → ~/.local/bin/tfplanview
 ```

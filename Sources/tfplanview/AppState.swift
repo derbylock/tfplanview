@@ -16,6 +16,13 @@ final class AppState: ObservableObject {
     @Published private(set) var state: LoadState = .loading
     @Published var options = DiffOptions()
 
+    /// Tree filters for drift nodes; both default off so the tree shows only
+    /// actionable changes until the user asks for the drift noise.
+    /// "Outside TF": drifted resources with no planned change.
+    @Published var showDriftOnly = false
+    /// "Drifts": #drift comparison nodes attached to resources that change anyway.
+    @Published var showDriftOnChanges = false
+
     /// Live console output of the running plan (stdout + stderr), kept after
     /// the run so failures can be inspected too.
     @Published private(set) var console = ""

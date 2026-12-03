@@ -42,9 +42,13 @@ The JSON carries everything the GUI needs:
 - **Right**: two panes, old on the left, new on the right, with word-level
   background highlights, Araxis-style flow ribbons and ↑/↓ hunk navigation.
   Created resources show a single new pane, destroyed ones a single old pane.
-- **Only changed lines** toggle (on by default): unchanged regions collapse
-  into `⋯ N unchanged lines`; turn it off to see the whole resource.
-- **Ignore whitespace** demotes whitespace-only pairs to context.
+- Option buttons: **Changed lines** (on by default) collapses unchanged
+  regions into `⋯ N unchanged lines`; turn it off to see the whole resource.
+  **Whitespace** demotes whitespace-only pairs to context.
+- Drift filters, off by default so the tree shows only actionable changes:
+  **Outside TF** reveals resources changed outside Terraform (drift without
+  any planned change), **Drifts** reveals the drift comparison nodes of
+  resources that are planned to change anyway.
 - Live console: while the plan runs, the right pane shows the command's
   output as it happens (also after a failure, and via the terminal button
   in the header).

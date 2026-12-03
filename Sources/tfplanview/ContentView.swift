@@ -99,16 +99,30 @@ struct ContentView: View {
                 .fixedSize()
                 .help("Appearance: system / light / dark")
             }
-            Toggle(isOn: $state.options.onlyChangedLines) {
-                Text("Only changed lines").font(.caption)
+            // Diff/tree options as compact buttons in two columns.
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 6),
+                                GridItem(.flexible(), spacing: 6)],
+                      spacing: 6) {
+                Toggle(isOn: $state.options.onlyChangedLines) {
+                    Text("Changed lines").frame(maxWidth: .infinity)
+                }
+                .help("Omit unchanged lines between changes; off shows the whole resource")
+                Toggle(isOn: $state.options.ignoreWhitespace) {
+                    Text("Whitespace").frame(maxWidth: .infinity)
+                }
+                .help("Treat whitespace-only edits as equal")
+                Toggle(isOn: $state.showDriftOnly) {
+                    Text("Outside TF").frame(maxWidth: .infinity)
+                }
+                .help("Show resources changed outside Terraform (drift without any planned change)")
+                Toggle(isOn: $state.showDriftOnChanges) {
+                    Text("Drifts").frame(maxWidth: .infinity)
+                }
+                .help("Show drift comparison nodes for resources that are planned to change anyway")
             }
-            .help("Omit unchanged lines between changes; off shows the whole resource")
-            Toggle(isOn: $state.options.ignoreWhitespace) {
-                Text("Ignore whitespace").font(.caption)
-            }
+            .toggleStyle(.button)
+            .controlSize(.mini)
         }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
         .buttonStyle(.bordered)
         .controlSize(.mini)
         .padding(.horizontal, 10)
@@ -153,11 +167,34 @@ struct ContentView: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                PlanOutline(root: plan.root, selection: $selection,
+                PlanOutline(root: visibleRoot(from: plan), selection: $selection,
                             revision: state.revision,
                             proxy: $outlineProxy)
             }
         }
+    }
+
+    // MARK: - Drift visibility filters
+
+    /// Tree filtered by the drift toggles; folders emptied by filtering vanish.
+    private func visibleRoot(from plan: LoadedPlan) -> TreeNode {
+        TreeNode(id: plan.root.id, name: plan.root.name, isFolder: true, status: plan.root.status,
+                 children: (plan.root.children ?? []).compactMap { visibleNode($0, plan: plan) })
+    }
+
+    private func visibleNode(_ node: TreeNode, plan: LoadedPlan) -> TreeNode? {
+        if !node.isFolder {
+            if case .resource(let action) = node.status, action == .drift,
+               !isDriftVisible(node.id, plan: plan) { return nil }
+            return node
+        }
+        let kids = (node.children ?? []).compactMap { visibleNode($0, plan: plan) }
+        guard !kids.isEmpty else { return nil }
+        return TreeNode(id: node.id, name: node.name, isFolder: true, status: node.status, children: kids)
+    }
+
+    private func isDriftVisible(_ id: String, plan: LoadedPlan) -> Bool {
+        plan.attachedDriftIDs.contains(id) ? state.showDriftOnChanges : state.showDriftOnly
     }
 
     private var summaryTitle: String {
@@ -499,13 +536,14 @@ private struct PlanOutline: NSViewRepresentable {
     func updateNSView(_ nsView: NSScrollView, context: Context) {
         guard let view = nsView.documentView as? NSOutlineView else { return }
         let coordinator = context.coordinator
-        if coordinator.lastRevision != revision {
+        if coordinator.lastRevision != revision || coordinator.lastRoot != root {
             // The outline's expansion survives a refresh (addresses stay the
             // same); the very first load opens everything.
             let firstLoad = coordinator.lastRevision == nil
             let live = coordinator.collectExpanded()
             coordinator.nodeByID = Dictionary(uniqueKeysWithValues: flatten(root).map { ($0.id, $0) })
             coordinator.lastRevision = revision
+            coordinator.lastRoot = root
             view.reloadData()
             if firstLoad {
                 view.expandItem(nil, expandChildren: true)
@@ -523,6 +561,7 @@ private struct PlanOutline: NSViewRepresentable {
         weak var outlineView: NSOutlineView?
         var nodeByID: [String: TreeNode] = [:]
         var lastRevision: Int?
+        var lastRoot: TreeNode?
         var selectionWasLost = false
 
         init(_ parent: PlanOutline) { self.parent = parent }
@@ -621,13 +660,17 @@ private struct PlanOutline: NSViewRepresentable {
                     return
                 }
             }
-            if outlineView.selectedRow < 0, let id = firstLeafID(outlineView: outlineView),
-               let node = nodeByID[id] {
-                let row = outlineView.row(forItem: node)
-                if row >= 0 {
-                    outlineView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-                    parent.selection = id
+            if outlineView.selectedRow < 0 {
+                if let id = firstLeafID(outlineView: outlineView), let node = nodeByID[id] {
+                    let row = outlineView.row(forItem: node)
+                    if row >= 0 {
+                        outlineView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+                        parent.selection = id
+                        return
+                    }
                 }
+                // Nothing left to show (e.g. filters hid every node).
+                parent.selection = nil
             }
         }
 

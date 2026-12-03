@@ -31,6 +31,9 @@ struct LoadedPlan {
     let terraformVersion: String?
     /// Saved plan file kept for `--apply` (nil unless apply mode).
     let planFile: String?
+    /// Drift nodes for resources that also have a planned change (the rest
+    /// are pure "changed outside Terraform" entries).
+    let attachedDriftIDs: Set<String>
 }
 
 enum LoadState {
@@ -384,6 +387,13 @@ enum PlanRunner {
         var byID: [String: TfResource] = [:]
         for r in resources { byID[r.id] = r }
 
+        let plannedAddresses = Set(model.resources.map { $0.address })
+        let attachedDrift = Set(model.drift.compactMap { d -> String? in
+            guard d.id.hasSuffix("#drift") else { return nil }
+            let base = String(d.id.dropLast("#drift".count))
+            return plannedAddresses.contains(base) ? d.id : nil
+        })
+
         let root = TreeNode(id: "", name: "", isFolder: true, status: .folder,
                             children: buildTree(resources))
         var cmdLine = cfg.terraformCmd + " plan -no-color " + cfg.extraArgs.joined(separator: " ")
@@ -395,7 +405,8 @@ enum PlanRunner {
                           commandLine: cmdLine.trimmingCharacters(in: .whitespaces),
                           workingDirectory: cfg.workingDirectory,
                           terraformVersion: model.terraformVersion,
-                          planFile: planFile)
+                          planFile: planFile,
+                          attachedDriftIDs: attachedDrift)
     }
 
     /// Groups addresses into folders: every address component except the last

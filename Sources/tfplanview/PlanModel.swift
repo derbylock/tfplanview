@@ -26,6 +26,11 @@ struct TfResource {
     let beforeSensitive: JSONValue
     let afterSensitive: JSONValue
     let afterUnknown: JSONValue
+    /// Attributes terraform says force a replacement (from `replace_paths`),
+    /// pretty-printed, e.g. ["instance_type", "triggers[0].value"].
+    var replaceReasons: [String] = []
+    /// Human-readable `action_reason` for replacements (tainted, immutable…).
+    var actionReason: String? = nil
 }
 
 /// Everything the GUI needs after a successful parse.
@@ -170,8 +175,36 @@ enum PlanJSON {
             after: JSONValue.from(unwrap(change["after"])),
             beforeSensitive: JSONValue.from(unwrap(change["before_sensitive"])),
             afterSensitive: JSONValue.from(unwrap(change["after_sensitive"])),
-            afterUnknown: JSONValue.from(unwrap(change["after_unknown"]))
+            afterUnknown: JSONValue.from(unwrap(change["after_unknown"])),
+            replaceReasons: (change["replace_paths"] as? [[Any?]] ?? []).map(humanReplacePath),
+            actionReason: (entry["action_reason"] as? String).flatMap(replaceReasonText)
         )
+    }
+
+    /// A replace_paths entry like ["tags","env"] → tags.env and
+    /// ["triggers",0,"value"] → triggers[0].value.
+    private static func humanReplacePath(_ steps: [Any?]) -> String {
+        var out = ""
+        for step in steps {
+            if let s = step as? String {
+                out += out.isEmpty ? s : "." + s
+            } else if let n = step as? NSNumber {
+                out += "[\(n.intValue)]"
+            }
+        }
+        return out
+    }
+
+    /// Only the replacement-relevant action reasons are surfaced; other
+    /// reasons are ordinary update details the diff already shows.
+    private static func replaceReasonText(_ raw: String) -> String? {
+        switch raw {
+        case "replace_because_cannot_update": return "cannot be updated in place"
+        case "replace_because_tainted":       return "the resource is tainted"
+        case "replace_by_request":            return "replacement was requested"
+        case "replace_by_triggers":           return "a replace trigger changed"
+        default:                              return nil
+        }
     }
 
     /// Flatten a `[String: Any?]` subscript (Any??) for JSONValue.from.

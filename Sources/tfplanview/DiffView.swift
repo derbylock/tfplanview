@@ -26,10 +26,42 @@ struct DetailView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            replaceBanner
             Divider()
             bodyView
         }
         .onChange(of: options) { newValue in model.rebuild(with: newValue) }
+    }
+
+    /// Replaces destroy the resource even when before and after look
+    /// identical — say so, with terraform's reason when it provides one.
+    @ViewBuilder
+    private var replaceBanner: some View {
+        if resource.action == .replaced {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                    .foregroundStyle(.blue)
+                Text(bannerText)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.blue.opacity(0.10))
+        }
+    }
+
+    private var bannerText: String {
+        var text = "Will be destroyed and recreated"
+        if let reason = resource.actionReason {
+            text += " — \(reason)"
+        }
+        if !resource.replaceReasons.isEmpty {
+            text += " · requires replacement: " + resource.replaceReasons.joined(separator: ", ")
+        }
+        return text
     }
 
     /// Which sides a resource actually uses: created resources show only the

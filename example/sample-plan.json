@@ -196,7 +196,8 @@
     },
     "replace_paths": [
      [
-      "name"
+      "tags",
+      "Team"
      ]
     ]
    }
@@ -226,6 +227,43 @@
     },
     "after_sensitive": false,
     "after_unknown": false
+   }
+  },
+  {
+   "address": "aws_eip.web",
+   "mode": "managed",
+   "type": "aws_eip",
+   "name": "web",
+   "provider_name": "registry.terraform.io/hashicorp/aws",
+   "action_name": "replace",
+   "action_reason": "replace_because_tainted",
+   "change": {
+    "actions": [
+     "create",
+     "delete"
+    ],
+    "before": {
+     "id": "eipalloc-abc123",
+     "instance": "i-0web1",
+     "public_ip": "203.0.113.10",
+     "domain": "standard",
+     "tags": {
+      "Name": "web-eip"
+     }
+    },
+    "after": {
+     "id": "eipalloc-abc123",
+     "instance": "i-0web1",
+     "public_ip": "203.0.113.10",
+     "domain": "standard",
+     "tags": {
+      "Name": "web-eip"
+     }
+    },
+    "before_sensitive": {},
+    "after_sensitive": {},
+    "after_unknown": {},
+    "replace_paths": []
    }
   }
  ],

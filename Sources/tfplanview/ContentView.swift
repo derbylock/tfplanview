@@ -665,12 +665,14 @@ private struct PlanOutline: NSViewRepresentable {
                     let row = outlineView.row(forItem: node)
                     if row >= 0 {
                         outlineView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
-                        parent.selection = id
+                        // Write outside the view-update cycle: a @State write
+                        // issued from within updateNSView is dropped by SwiftUI.
+                        DispatchQueue.main.async { self.parent.selection = id }
                         return
                     }
                 }
                 // Nothing left to show (e.g. filters hid every node).
-                parent.selection = nil
+                DispatchQueue.main.async { self.parent.selection = nil }
             }
         }
 
